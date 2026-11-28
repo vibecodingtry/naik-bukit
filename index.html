@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Game Naik Bukit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b24; --bg2:#0b1130; --panel:#111736; --panel2:#161e42;
+  --line:rgba(255,255,255,.09);
+  --text:#f1f3ff; --muted:#9aa3c7;
+  --orange:#f97316; --orange2:#fb923c; --orange3:#fbbf24;
+  --grad:linear-gradient(135deg,#f97316,#fb923c 55%,#fbbf24);
+  --danger:#ef4444; --gold:#fbbf24; --green:#22c55e;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  background:
+    radial-gradient(700px 380px at 85% -60px, rgba(249,115,22,.22), transparent 65%),
+    radial-gradient(600px 400px at 8% 0%, rgba(56,89,199,.25), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 55%);
+  color:var(--text); min-height:100vh; overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:1060px;margin:0 auto;padding:14px 14px 26px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+a.back{
+  display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;
+  border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--text);text-decoration:none;font-weight:700;font-size:.86rem;
+  transition:transform .15s ease, background .15s ease;
+}
+a.back:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
+.badge{
+  font-family:'Orbitron',sans-serif;font-size:.62rem;letter-spacing:.22em;font-weight:700;
+  color:var(--orange2);border:1px solid rgba(249,115,22,.45);border-radius:999px;
+  padding:7px 12px;background:rgba(249,115,22,.08);white-space:nowrap;
+}
+header{text-align:center;padding:16px 6px 6px}
+h1{
+  font-family:'Orbitron',sans-serif;font-weight:900;letter-spacing:.04em;
+  font-size:clamp(2rem,7.5vw,3.6rem);line-height:1.02;margin:0;
+  background:linear-gradient(92deg,#7dd3fc 0%,#a78bfa 30%,#f472b6 58%,#fb923c 82%,#fbbf24 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 26px rgba(249,115,22,.25));
+}
+.sub{color:var(--muted);max-width:560px;margin:10px auto 0;font-size:.95rem;line-height:1.55}
+.hud{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 10px;
+}
+.hud .cell{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);border-radius:14px;padding:9px 10px;text-align:center;min-width:0;
+}
+.hud .lab{font-size:.62rem;letter-spacing:.14em;color:var(--muted);font-weight:700;text-transform:uppercase}
+.hud .val{font-family:'Orbitron',sans-serif;font-weight:800;font-size:clamp(1rem,4.4vw,1.45rem);margin-top:2px;white-space:nowrap}
+.hud .val small{font-size:.62em;color:var(--muted);font-weight:700}
+.fuelwrap{grid-column:span 4;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:9px 12px 11px}
+.fuelwrap .row{display:flex;justify-content:space-between;align-items:baseline}
+.fueltrack{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px;border:1px solid rgba(255,255,255,.06)}
+.fuelbar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#ef4444,#f97316 45%,#22c55e);transition:width .18s linear}
+.fuelbar.low{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{filter:brightness(1.7)}}
+.stage{
+  position:relative;border-radius:20px;overflow:hidden;
+  border:1px solid rgba(249,115,22,.28);
+  box-shadow:0 24px 60px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.25), 0 0 44px rgba(249,115,22,.10);
+  background:#0a1030;
+}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;background:rgba(5,8,26,.72);backdrop-filter:blur(3px);
+  opacity:1;transition:opacity .25s ease;z-index:5;
+}
+.overlay.hidden{display:none}
+.overlay h2{font-family:'Orbitron',sans-serif;font-size:clamp(1.35rem,5.5vw,2.1rem);margin:0 0 8px;letter-spacing:.03em}
+.overlay p{color:#c6cbee;margin:0 0 16px;max-width:420px;line-height:1.55;font-size:.92rem}
+.btn{
+  font-family:'Orbitron',sans-serif;font-weight:800;letter-spacing:.05em;cursor:pointer;
+  border:none;border-radius:14px;min-height:48px;padding:13px 26px;font-size:.95rem;color:#1a1002;
+  background:var(--grad);box-shadow:0 10px 26px rgba(249,115,22,.4);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(249,115,22,.5)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.bigscore{font-family:'Orbitron',sans-serif;font-size:clamp(1.8rem,8vw,2.8rem);font-weight:900;color:var(--orange2);margin:2px 0 4px}
+.controls{
+  display:flex;justify-content:space-between;align-items:stretch;gap:10px;margin-top:12px;
+}
+.pedal{
+  flex:1;max-width:300px;min-height:76px;border-radius:18px;cursor:pointer;user-select:none;-webkit-user-select:none;
+  border:1px solid var(--line);color:var(--text);font-family:'Orbitron',sans-serif;font-weight:800;letter-spacing:.06em;
+  font-size:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  transition:transform .08s ease, filter .08s ease, box-shadow .08s ease;touch-action:none;
+}
+.pedal small{font-family:'Inter',sans-serif;font-weight:600;letter-spacing:0;font-size:.68rem;opacity:.85;text-transform:none}
+.pedal.brake{background:linear-gradient(180deg,#3b1d2e,#2a1424);border-color:rgba(244,114,182,.35)}
+.pedal.gas{background:linear-gradient(180deg,#7c2d12,#431407);border-color:rgba(249,115,22,.5);box-shadow:0 10px 26px rgba(249,115,22,.22)}
+.pedal.on{transform:scale(.965);filter:brightness(1.55)}
+.midctl{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.midctl button{
+  min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);cursor:pointer;
+  background:rgba(255,255,255,.06);color:var(--text);font-weight:700;font-size:.82rem;font-family:'Inter',sans-serif;
+}
+.midctl button:hover{background:rgba(255,255,255,.12)}
+.howto{
+  margin-top:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);border-radius:16px;padding:14px 16px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+.howto h3{margin:0 0 4px;font-size:.86rem;font-family:'Orbitron',sans-serif;letter-spacing:.04em;color:var(--orange2)}
+.howto p{margin:0;color:var(--muted);font-size:.83rem;line-height:1.55}
+kbd{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:.78em;font-family:'Inter',sans-serif}
+footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:16px;line-height:1.6}
+.toast{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:6;
+  background:rgba(10,14,40,.92);border:1px solid rgba(251,191,36,.5);color:#fde68a;font-weight:700;font-size:.82rem;
+  padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s ease;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:560px){
+  .hud{grid-template-columns:repeat(4,1fr);gap:6px}
+  .hud .cell{padding:8px 4px}
+  .hud .lab{font-size:.54rem;letter-spacing:.06em}
+  .hud .val{font-size:.92rem}
+  .howto{grid-template-columns:1fr}
+  .pedal{min-height:84px;font-size:1.05rem}
+  .badge{display:none}
+  .overlay{padding:12px 14px}
+  .overlay h2{font-size:1.12rem;margin-bottom:4px}
+  .overlay p{font-size:.79rem;line-height:1.45;margin-bottom:10px}
+  .overlay .kbhint{display:none}
+  .overlay .btn{min-height:44px;padding:10px 20px;font-size:.85rem}
+  .overlay .bigscore{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="https://vibecodingtry.github.io/" aria-label="Kembali ke semua game">&#8592; Semua Game</a>
+    <span class="badge">BALAP FISIKA &bull; OFFLINE</span>
+  </div>
+
+  <header>
+    <h1>NAIK BUKIT</h1>
+    <p class="sub">Tanjak bukit setinggi-tingginya dengan jip oranye kamu. Atur gas &amp; rem supaya tidak terbalik, kumpulkan koin di jalan, dan jangan sampai kehabisan bensin!</p>
+  </header>
+
+  <div class="hud" aria-live="polite">
+    <div class="cell"><div class="lab">Jarak</div><div class="val"><span id="hDist">0</span><small> m</small></div></div>
+    <div class="cell"><div class="lab">Koin</div><div class="val" style="color:var(--gold)"><span id="hCoin">0</span></div></div>
+    <div class="cell"><div class="lab">Kecepatan</div><div class="val"><span id="hSpeed">0</span><small> km/j</small></div></div>
+    <div class="cell"><div class="lab">Terbaik</div><div class="val" style="color:var(--orange2)"><span id="hBest">0</span><small> m</small></div></div>
+    <div class="fuelwrap">
+      <div class="row"><span class="lab" style="font-size:.62rem;letter-spacing:.14em;color:var(--muted);font-weight:700">BENSIN</span><span id="hFuelTxt" style="font-weight:800;font-size:.82rem">100%</span></div>
+      <div class="fueltrack"><div class="fuelbar" id="fuelBar"></div></div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game" width="960" height="520"></canvas>
+    <div class="toast" id="toast"></div>
+
+    <div class="overlay" id="ovStart">
+      <h2>SIAP MENANJAK?</h2>
+      <p>Tahan <b>GAS</b> untuk maju, <b>REM</b> untuk mundur / menahan. Di udara, GAS memutar mobil ke belakang dan REM ke depan — jaga kepala pengemudi jangan sampai menyentuh tanah!</p>
+      <button class="btn" id="btnStart">MULAI MESIN</button>
+      <p class="kbhint" style="margin-top:14px;font-size:.8rem;color:#8b93bb">Keyboard: <kbd>&#8594;</kbd>/<kbd>D</kbd> gas &bull; <kbd>&#8592;</kbd>/<kbd>A</kbd> rem &bull; <kbd>P</kbd> jeda</p>
+    </div>
+
+    <div class="overlay hidden" id="ovPause">
+      <h2>JEDA</h2>
+      <p>Mesin dimatikan sebentar. Lanjutkan kapan pun kamu siap.</p>
+      <button class="btn" id="btnResume">LANJUTKAN</button>
+    </div>
+
+    <div class="overlay hidden" id="ovOver">
+      <h2 id="overTitle">MOBIL TERBALIK!</h2>
+      <div class="bigscore"><span id="overDist">0</span> m</div>
+      <p id="overDesc">Kamu mengumpulkan 0 koin.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <button class="btn" id="btnRetry">MAIN LAGI</button>
+        <button class="btn ghost" id="btnMenu">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="pedal brake" id="pedalBrake" aria-label="Rem">REM<small>tahan: mundur / putar depan</small></button>
+    <div class="midctl">
+      <button id="btnPause" aria-label="Jeda">II Jeda</button>
+      <button id="btnRestart" aria-label="Ulang">Ulang</button>
+    </div>
+    <button class="pedal gas" id="pedalGas" aria-label="Gas">GAS<small>tahan: maju / putar belakang</small></button>
+  </div>
+
+  <div class="howto">
+    <div>
+      <h3>CARA MAIN</h3>
+      <p>Tahan GAS untuk menanjak. Lepas gas sebelum puncak bukit supaya mobil tidak melompat terlalu jauh dan terbalik saat mendarat.</p>
+    </div>
+    <div>
+      <h3>KOIN &amp; BENSIN</h3>
+      <p>Ambil koin emas untuk poin bonus dan jeriken merah untuk mengisi bensin. Jarak ke jeriken berikutnya makin jauh seiring perjalanan.</p>
+    </div>
+    <div>
+      <h3>AKHIR PERMAINAN</h3>
+      <p>Permainan berakhir kalau kepala pengemudi menyentuh tanah (mobil terbalik) atau bensin habis dan mobil berhenti total.</p>
+    </div>
+  </div>
+
+  <footer>Naik Bukit — game browser orisinal terinspirasi genre balap fisika menanjak. Skor terbaik tersimpan di perangkat ini.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+var W=960,H=520;
+var PX_M=46; // pixels per meter
+
+/* ---------- Terrain ---------- */
+function elev(x){
+  // x in world pixels; elevation in pixels (up positive)
+  var t=x;
+  var amp=Math.min(1, 0.45 + t/26000); // hills grow over distance
+  var e= 95*Math.sin(t*0.0016)*amp
+       + 62*Math.sin(t*0.0041+1.7)*amp
+       + 30*Math.sin(t*0.0093+0.6)*amp
+       + 12*Math.sin(t*0.021+3.1)*Math.min(1,amp+0.2);
+  // gentle start zone
+  var flat=Math.min(1, Math.max(0,(t-140)/700));
+  return e*flat - 6*Math.min(30, t*0.00012); // very slight overall descent of baseline handled by camera anyway
+}
+function slopeAt(x){
+  var d=4; return Math.atan2(elev(x+d)-elev(x-d), 2*d);
+}
+
+/* ---------- Seeded random for pickups ---------- */
+function seedRand(n){ var s=Math.sin(n*127.1+311.7)*43758.5453; return s-Math.floor(s); }
+
+/* pickups generated per 300px segment */
+var coinCache={}, fuelSet={};
+function segmentPickups(seg){
+  if(coinCache[seg]) return coinCache[seg];
+  var coins=[], base=seg*300;
+  if(seg>0){
+    var r=seedRand(seg);
+    if(r<0.78){
+      var n=3+Math.floor(seedRand(seg+999)*4); // 3-6 coins
+      var startX=base+40+seedRand(seg+55)*120;
+      var arc=seedRand(seg+77)>0.5;
+      for(var i=0;i<n;i++){
+        var cx=startX+i*44;
+        var lift=arc? Math.sin(i/(n-1)*Math.PI)*36+26 : 30;
+        coins.push({x:cx, y:elev(cx)+lift, taken:false});
+      }
+    }
+  }
+  coinCache[seg]=coins; return coins;
+}
+function fuelX(index){
+  // fuel cans: first at ~380m? no — in px: first 2600px, then growing gaps
+  var x=2400, gap=3400;
+  for(var i=0;i<index;i++){ x+=gap; gap*=1.22; }
+  return x;
+}
+
+/* ---------- State ---------- */
+var S={mode:'ready', dist:0, coins:0, fuel:1, time:0};
+var best=0;
+try{ best=parseInt(localStorage.getItem('bukit-best')||'0',10)||0; }catch(e){ best=0; }
+
+var car;
+function resetCar(){
+  car={ x:170, y:elev(170)+40, vx:0, vy:0, a:0, va:0, wheelRot:0, grounded:false, deadT:0 };
+  S.dist=0; S.coins=0; S.fuel=1; S.time=0;
+  for(var k in coinCache){ coinCache[k].forEach(function(c){c.taken=false;}); }
+  fuelSet={};
+  cam.x=0; cam.y=0;
+}
+var cam={x:0,y:0};
+var input={gas:false, brake:false};
+
+/* ---------- DOM ---------- */
+var el=function(id){return document.getElementById(id)};
+var hDist=el('hDist'),hCoin=el('hCoin'),hSpeed=el('hSpeed'),hBest=el('hBest'),
+    fuelBar=el('fuelBar'),hFuelTxt=el('hFuelTxt'),toast=el('toast');
+hBest.textContent=best;
+var toastTimer=null;
+function showToast(msg){
+  toast.textContent=msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show')},1800);
+}
+function showOverlay(id){
+  ['ovStart','ovPause','ovOver'].forEach(function(o){ el(o).classList.toggle('hidden', o!==id); });
+}
+function hideOverlays(){ ['ovStart','ovPause','ovOver'].forEach(function(o){ el(o).classList.add('hidden'); }); }
+
+function startGame(){ resetCar(); S.mode='playing'; hideOverlays(); }
+function pauseGame(){ if(S.mode==='playing'){ S.mode='paused'; showOverlay('ovPause'); } }
+function resumeGame(){ if(S.mode==='paused'){ S.mode='playing'; hideOverlays(); } }
+function gameOver(reason){
+  if(S.mode!=='playing') return;
+  S.mode='over';
+  var d=Math.floor(S.dist);
+  var isBest=d>best;
+  if(isBest){ best=d; try{ localStorage.setItem('bukit-best', String(best)); }catch(e){} hBest.textContent=best; }
+  el('overTitle').textContent = reason==='flip' ? 'MOBIL TERBALIK!' : (reason==='fuel' ? 'BENSIN HABIS!' : 'PERJALANAN SELESAI');
+  el('overDist').textContent=d;
+  el('overDesc').textContent='Kamu mengumpulkan '+S.coins+' koin sejauh '+d+' meter.'+(isBest?' Rekor baru! Selamat!':' Rekor terbaikmu '+best+' m.');
+  showOverlay('ovOver');
+}
+
+/* ---------- Physics ---------- */
+var GRAV=1500, WHEEL_R=17, WHEEL_BASE=30, BODY_LIFT=14;
+function wheelPos(sign){
+  var ca=Math.cos(car.a), sa=Math.sin(car.a);
+  var lx=sign*WHEEL_BASE, ly=-BODY_LIFT;
+  return { x:car.x + lx*ca - ly*sa, y:car.y + lx*sa + ly*ca };
+}
+function step(dt){
+  S.time+=dt;
+  var wF=wheelPos(1), wR=wheelPos(-1);
+  var gF=wF.y - WHEEL_R <= elev(wF.x), gR=wR.y - WHEEL_R <= elev(wR.x);
+  car.grounded = gF||gR;
+
+  // gravity
+  car.vy -= GRAV*dt;
+
+  // air rotation control
+  if(!car.grounded){
+    if(input.gas) car.va += 4.6*dt;       // nose up / backflip
+    if(input.brake) car.va -= 4.6*dt;     // nose down
+    car.va *= (1-0.25*dt);
+  }
+
+  // engine force when a wheel touches
+  if(car.grounded){
+    var slope=slopeAt(car.x);
+    var tx=Math.cos(slope), ty=Math.sin(slope);
+    var power=0;
+    if(input.gas) power=1180;
+    if(input.brake) power=-760;
+    car.vx += tx*power*dt;
+    car.vy += ty*power*dt;
+    // gravity along slope already via vy; add rolling resistance
+    car.vx *= (1-0.35*dt);
+    // torque from pedals on ground (wheelie / stoppie, modest)
+    if(input.gas) car.va += 0.85*dt;
+    if(input.brake) car.va -= 0.55*dt;
+    // align to slope spring
+    var target=slope;
+    var diff=((target-car.a+Math.PI*3)%(Math.PI*2))-Math.PI;
+    car.va += diff*22*dt;
+    car.va *= (1-7*dt);
+  }
+
+  // integrate
+  car.x += car.vx*dt;
+  car.y += car.vy*dt;
+  car.a += car.va*dt;
+  // normalize angle
+  while(car.a>Math.PI) car.a-=Math.PI*2;
+  while(car.a<-Math.PI) car.a+=Math.PI*2;
+  car.wheelRot += (car.vx*Math.cos(car.a)+car.vy*Math.sin(car.a))/WHEEL_R*dt;
+
+  // wheel-ground collision: push car up & kill downward velocity into ground
+  for(var i=0;i<2;i++){
+    var w=wheelPos(i===0?1:-1);
+    var pen=(elev(w.x)+WHEEL_R)-w.y;
+    if(pen>0){
+      car.y += pen;
+      var nx=-Math.sin(slopeAt(w.x)), ny=Math.cos(slopeAt(w.x));
+      var vn=car.vx*nx+car.vy*ny;
+      if(vn<0){ car.vx-=vn*nx; car.vy-=vn*ny; }
+      // small bounce damping
+      car.vy=Math.max(car.vy,0);
+      w=wheelPos(i===0?1:-1);
+    }
+  }
+  if(car.x<90){ car.x=90; car.vx=Math.max(0,car.vx); }
+
+  // roof / head collision -> flip death
+  var hx=car.x - Math.sin(car.a)*4, hy=car.y + Math.cos(car.a)*30;
+  // head sits above body center along car's up vector
+  var headX=car.x + (-Math.sin(car.a))*2, headY=car.y + Math.cos(car.a)*30;
+  if(headY-7 <= elev(headX) && car.grounded){
+    gameOver('flip'); return;
+  }
+
+  // fuel
+  var burn=0.011 + (input.gas?0.016:0) + (input.brake?0.004:0);
+  S.fuel=Math.max(0, S.fuel - burn*dt);
+  if(S.fuel<=0 && Math.abs(car.vx)<14 && Math.abs(car.vy)<14 && car.grounded){
+    car.deadT+=dt; if(car.deadT>1.1){ gameOver('fuel'); return; }
+  } else car.deadT=0;
+
+  // distance
+  var d=(car.x-170)/PX_M;
+  if(d>S.dist) S.dist=d;
+
+  // coins pickup
+  var seg=Math.floor(car.x/300);
+  for(var s=seg-1;s<=seg+1;s++){
+    if(s<0) continue;
+    segmentPickups(s).forEach(function(c){
+      if(c.taken) return;
+      var dx=c.x-car.x, dy=c.y-car.y;
+      if(dx*dx+dy*dy < 52*52){ c.taken=true; S.coins++; }
+    });
+  }
+  // fuel pickup
+  for(var fi=0; fi<40; fi++){
+    var fx=fuelX(fi);
+    if(fx<car.x-300) continue;
+    if(fx>car.x+300) break;
+    if(fuelSet[fi]) continue;
+    var fy=elev(fx)+22;
+    var ddx=fx-car.x, ddy=fy-car.y;
+    if(ddx*ddx+ddy*ddy < 56*56){
+      fuelSet[fi]=true; S.fuel=Math.min(1, S.fuel+0.55);
+      showToast('Bensin +55%');
+    }
+  }
+
+  // camera
+  var tx2=car.x-W*0.36, ty2=car.y-H*0.52;
+  cam.x += (tx2-cam.x)*Math.min(1,dt*5);
+  cam.y += (ty2-cam.y)*Math.min(1,dt*4);
+}
+
+/* ---------- Drawing ---------- */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // sky
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#0a1030'); sky.addColorStop(.6,'#101a44'); sky.addColorStop(1,'#1a1440');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  // stars (fixed pattern, parallax slight)
+  ctx.fillStyle='rgba(255,255,255,.75)';
+  for(var i=0;i<70;i++){
+    var sx=(seedRand(i+400)*W*1.4 - (cam.x*0.08)%(W*0.4)+W)%W;
+    var sy=seedRand(i+900)*H*0.5;
+    var r=seedRand(i+7)>0.85?2:1.1;
+    ctx.globalAlpha=0.35+seedRand(i+31)*0.6;
+    ctx.beginPath(); ctx.arc(sx,sy,r,0,7); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // moon
+  ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.arc(W-110,78,30,0,7); ctx.fill();
+  ctx.fillStyle='#101a44'; ctx.beginPath(); ctx.arc(W-96,68,26,0,7); ctx.fill();
+  // far hills parallax
+  ctx.fillStyle='rgba(38,48,102,.55)';
+  ctx.beginPath(); ctx.moveTo(0,H);
+  for(var px=0;px<=W;px+=16){
+    var wx=cam.x*0.35+px;
+    var y=H*0.66 - (60*Math.sin(wx*0.0016)+34*Math.sin(wx*0.004+2)) - 40;
+    ctx.lineTo(px,y);
+  }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+
+  function toScreen(wx,wy){ return {x:wx-cam.x, y:H-(wy-cam.y)}; }
+
+  // terrain
+  var grad=ctx.createLinearGradient(0,H*0.35,0,H);
+  grad.addColorStop(0,'#2b2350'); grad.addColorStop(.25,'#241d47'); grad.addColorStop(1,'#120e2c');
+  ctx.beginPath();
+  var started=false;
+  for(var sx2=0;sx2<=W;sx2+=8){
+    var wx2=cam.x+sx2;
+    var p=toScreen(wx2, elev(wx2));
+    if(!started){ ctx.moveTo(p.x,p.y); started=true; } else ctx.lineTo(p.x,p.y);
+  }
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+  // terrain edge
+  ctx.beginPath(); started=false;
+  for(var sx3=0;sx3<=W;sx3+=8){
+    var wx3=cam.x+sx3; var p3=toScreen(wx3, elev(wx3));
+    if(!started){ ctx.moveTo(p3.x,p3.y); started=true; } else ctx.lineTo(p3.x,p3.y);
+  }
+  ctx.strokeStyle='#f97316'; ctx.lineWidth=4; ctx.lineJoin='round'; ctx.stroke();
+  ctx.strokeStyle='rgba(251,191,36,.35)'; ctx.lineWidth=1.5; ctx.stroke();
+
+  // distance markers every 100m
+  ctx.font='700 12px Inter, sans-serif'; ctx.textAlign='center';
+  var mStart=Math.max(1, Math.floor((cam.x/PX_M)/100)*100);
+  for(var m=mStart;m<mStart+1400;m+=100){
+    var mx=m*PX_M+170; if(mx<cam.x-40||mx>cam.x+W+40) continue;
+    var mp=toScreen(mx, elev(mx));
+    ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(mp.x,mp.y); ctx.lineTo(mp.x,mp.y-26); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.75)'; ctx.fillText(m+' m', mp.x, mp.y-32);
+  }
+
+  // fuel cans
+  for(var fi2=0; fi2<40; fi2++){
+    var fx2=fuelX(fi2); if(fx2<cam.x-60) continue; if(fx2>cam.x+W+60) break;
+    if(fuelSet[fi2]) continue;
+    var fp=toScreen(fx2, elev(fx2)+22);
+    var bob=Math.sin(S.time*3+fi2)*3;
+    ctx.save(); ctx.translate(fp.x, fp.y+bob);
+    ctx.fillStyle='#dc2626'; roundRect(-13,-16,26,32,5); ctx.fill();
+    ctx.fillStyle='#991b1b'; roundRect(-13,-16,26,9,5); ctx.fill();
+    ctx.fillStyle='#fecaca'; roundRect(-4,-6,8,12,2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.5; roundRect(-13,-16,26,32,5); ctx.stroke();
+    ctx.restore();
+  }
+  // next fuel hint
+  for(var fi3=0; fi3<40; fi3++){
+    var fx3=fuelX(fi3);
+    if(!fuelSet[fi3] && fx3>car.x){ var dm=Math.round((fx3-car.x)/PX_M); el('hFuelTxt').dataset.next=dm; break; }
+  }
+
+  // coins
+  var segA=Math.floor(cam.x/300)-1, segB=Math.floor((cam.x+W)/300)+1;
+  for(var s2=segA;s2<=segB;s2++){
+    if(s2<0) continue;
+    segmentPickups(s2).forEach(function(c){
+      if(c.taken) return;
+      var cp=toScreen(c.x,c.y);
+      var sq=Math.abs(Math.sin(S.time*4+c.x*0.05));
+      ctx.save(); ctx.translate(cp.x,cp.y); ctx.scale(0.35+0.65*sq,1);
+      ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(0,0,11,0,7); ctx.fill();
+      ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(0,0,7.5,0,7); ctx.fill();
+      ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.arc(0,0,3.4,0,7); ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  drawCar(toScreen);
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawCar(toScreen){
+  var c=toScreen(car.x,car.y);
+  ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(-car.a);
+  // wheels
+  [-WHEEL_BASE,WHEEL_BASE].forEach(function(off){
+    ctx.save(); ctx.translate(off,BODY_LIFT); ctx.rotate(-car.wheelRot);
+    ctx.fillStyle='#111827'; ctx.beginPath(); ctx.arc(0,0,WHEEL_R,0,7); ctx.fill();
+    ctx.strokeStyle='#4b5563'; ctx.lineWidth=3; ctx.stroke();
+    ctx.strokeStyle='#9ca3af'; ctx.lineWidth=2.5;
+    for(var k=0;k<3;k++){ ctx.save(); ctx.rotate(k*Math.PI/3*2); ctx.beginPath(); ctx.moveTo(-WHEEL_R+4,0); ctx.lineTo(WHEEL_R-4,0); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle='#d1d5db'; ctx.beginPath(); ctx.arc(0,0,4,0,7); ctx.fill();
+    ctx.restore();
+  });
+  // body jeep
+  var bg=ctx.createLinearGradient(0,-34,0,6); bg.addColorStop(0,'#fb923c'); bg.addColorStop(.55,'#f97316'); bg.addColorStop(1,'#c2410c');
+  ctx.fillStyle=bg;
+  ctx.beginPath();
+  ctx.moveTo(-46,4); ctx.lineTo(-44,-10); ctx.lineTo(-20,-12); ctx.lineTo(-12,-28);
+  ctx.lineTo(14,-28); ctx.lineTo(24,-12); ctx.lineTo(44,-10); ctx.lineTo(47,4);
+  ctx.lineTo(30,7); ctx.lineTo(18,2); ctx.lineTo(-18,2); ctx.lineTo(-30,7); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=1.5; ctx.stroke();
+  // window
+  ctx.fillStyle='#bae6fd'; ctx.beginPath();
+  ctx.moveTo(-8,-26); ctx.lineTo(12,-26); ctx.lineTo(20,-13); ctx.lineTo(-14,-13); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)'; ctx.fillRect(-6,-25,5,11);
+  // driver: helmet + body (simple shapes, no emoji)
+  ctx.fillStyle='#1e3a8a'; roundRect(-16,-14,15,13,4); ctx.fill();
+  ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(-8,-19,8.5,0,7); ctx.fill();
+  ctx.fillStyle='#0ea5e9'; ctx.beginPath(); ctx.arc(-5,-19,4.2,0,7); ctx.fill();
+  // stripe + headlight
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(-44,-6,88,3);
+  ctx.fillStyle='#fef08a'; ctx.beginPath(); ctx.arc(44,-4,3.6,0,7); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- HUD ---------- */
+function updateHUD(){
+  hDist.textContent=Math.floor(S.dist);
+  hCoin.textContent=S.coins;
+  var spd=Math.round(Math.hypot(car?car.vx:0,car?car.vy:0)/PX_M*3.6);
+  hSpeed.textContent=spd;
+  var pct=Math.round(S.fuel*100);
+  fuelBar.style.width=pct+'%';
+  fuelBar.classList.toggle('low', pct<=25);
+  var nxt=hFuelTxt.dataset.next;
+  hFuelTxt.textContent=pct+'%'+(nxt&&S.mode==='playing' ? '  •  jeriken '+nxt+' m lagi' : '');
+}
+
+/* ---------- Loop ---------- */
+var last=0, acc=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(S.mode==='playing'){
+    acc+=dt; var h=1/120;
+    while(acc>h){ step(h); acc-=h; if(S.mode!=='playing'){acc=0;break;} }
+  } else if(S.mode==='ready'||S.mode==='over'||S.mode==='paused'){
+    // idle camera drift on menu
+    if(S.mode==='ready'){ S.time+=dt; cam.x=car.x-W*0.36; cam.y=car.y-H*0.52; }
+  }
+  draw(); updateHUD();
+}
+resetCar();
+requestAnimationFrame(loop);
+
+/* ---------- Input ---------- */
+function bindPedal(elm, key){
+  function on(e){ e.preventDefault(); input[key]=true; elm.classList.add('on'); }
+  function off(e){ if(e) e.preventDefault(); input[key]=false; elm.classList.remove('on'); }
+  elm.addEventListener('pointerdown',on);
+  elm.addEventListener('pointerup',off);
+  elm.addEventListener('pointerleave',off);
+  elm.addEventListener('pointercancel',off);
+  elm.addEventListener('contextmenu',function(e){e.preventDefault();});
+}
+bindPedal(el('pedalGas'),'gas');
+bindPedal(el('pedalBrake'),'brake');
+
+window.addEventListener('keydown',function(e){
+  if(e.repeat){ if(['ArrowRight','ArrowLeft',' '].includes(e.key)) e.preventDefault(); return; }
+  switch(e.key){
+    case 'ArrowRight': case 'd': case 'D': input.gas=true; el('pedalGas').classList.add('on'); e.preventDefault(); break;
+    case 'ArrowLeft': case 'a': case 'A': input.brake=true; el('pedalBrake').classList.add('on'); e.preventDefault(); break;
+    case 'p': case 'P': case 'Escape':
+      if(S.mode==='playing') pauseGame(); else if(S.mode==='paused') resumeGame(); break;
+    case 'Enter': case ' ':
+      if(S.mode==='ready'||S.mode==='over'){ startGame(); e.preventDefault(); } break;
+  }
+});
+window.addEventListener('keyup',function(e){
+  switch(e.key){
+    case 'ArrowRight': case 'd': case 'D': input.gas=false; el('pedalGas').classList.remove('on'); break;
+    case 'ArrowLeft': case 'a': case 'A': input.brake=false; el('pedalBrake').classList.remove('on'); break;
+  }
+});
+window.addEventListener('blur',function(){ input.gas=input.brake=false; el('pedalGas').classList.remove('on'); el('pedalBrake').classList.remove('on'); if(S.mode==='playing') pauseGame(); });
+
+el('btnStart').addEventListener('click',startGame);
+el('btnRetry').addEventListener('click',startGame);
+el('btnResume').addEventListener('click',resumeGame);
+el('btnMenu').addEventListener('click',function(){ resetCar(); S.mode='ready'; showOverlay('ovStart'); });
+el('btnRestart').addEventListener('click',function(){ if(S.mode!=='ready') startGame(); });
+el('btnPause').addEventListener('click',function(){ if(S.mode==='playing') pauseGame(); else if(S.mode==='paused') resumeGame(); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden&&S.mode==='playing') pauseGame(); });
+})();
+</script>
+</body>
+</html>
